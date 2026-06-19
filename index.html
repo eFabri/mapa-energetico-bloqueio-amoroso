@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0D0D1A">
+<title>Mapa Energético de Bloqueio Amoroso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg-base:#0D0D1A;
+  --bg-card:rgba(255,255,255,0.06);
+  --bg-card-blur:rgba(255,255,255,0.08);
+  --bg-card-selected:rgba(127,119,221,0.18);
+  --border-default:rgba(255,255,255,0.10);
+  --border-selected:rgba(127,119,221,0.80);
+  --text-primary:#FFFFFF;
+  --text-secondary:rgba(255,255,255,0.60);
+  --text-tertiary:rgba(255,255,255,0.35);
+  --accent-purple:#7F77DD;
+  --accent-purple-light:rgba(127,119,221,0.20);
+  --accent-teal:#1D9E75;
+  --accent-coral:#D85A30;
+  --accent-gold:#BA7517;
+  --progress-bar:#7F77DD;
+  --overlay-image:linear-gradient(to bottom,rgba(0,0,0,0.50),rgba(13,13,26,0.94));
+}
+
+html,body{
+  width:100%;min-height:100dvh;
+  background:var(--bg-base);
+  font-family:'Inter',sans-serif;
+  color:var(--text-primary);
+  overflow-x:hidden;
+}
+
+.viewport{
+  width:100%;max-width:390px;
+  margin:0 auto;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ===== SCREENS ===== */
+.screen{
+  display:none;
+  width:100%;min-height:100dvh;
+  position:relative;
+  flex-direction:column;
+}
+.screen.active{display:flex;}
+
+.screen-bg{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  z-index:0;
+}
+.screen-bg::after{
+  content:'';position:absolute;inset:0;
+  background:var(--overlay-image);
+}
+.screen-content{
+  position:relative;z-index:1;
+  width:100%;flex:1;
+  display:flex;flex-direction:column;
+  padding:0 28px;
+}
+
+/* ===== PROGRESS BAR ===== */
+#progress-bar-wrap{
+  position:fixed;top:0;left:0;right:0;
+  height:3px;z-index:100;
+  display:none;
+  max-width:390px;margin:0 auto;
+}
+#progress-bar-wrap.visible{display:block;}
+#progress-bar-fill{
+  height:3px;background:var(--progress-bar);
+  transition:width 400ms ease;
+  width:0%;
+}
+
+/* ===== BACK BUTTON ===== */
+.back-btn{
+  position:absolute;top:16px;left:20px;
+  z-index:10;
+  background:none;border:none;cursor:pointer;
+  padding:8px;color:var(--text-primary);
+  opacity:.7;
+  display:flex;align-items:center;justify-content:center;
+}
+.back-btn:hover{opacity:1;}
+
+/* ===== TYPOGRAPHY ===== */
+.font-headline{font-size:21px;font-weight:500;line-height:1.35;color:var(--text-primary);}
+.font-body{font-size:14px;font-weight:400;line-height:1.65;color:var(--text-secondary);}
+.font-label{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--text-tertiary);}
+.font-option{font-size:14px;font-weight:400;line-height:1.5;color:var(--text-primary);}
+
+/* ===== BADGE ===== */
+.badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(127,119,221,0.12);
+  border:.5px solid rgba(127,119,221,0.35);
+  border-radius:20px;padding:5px 12px;
+  font-size:11px;font-weight:500;color:var(--accent-purple);
+  width:fit-content;
+}
+.badge.teal{
+  background:rgba(29,158,117,0.12);
+  border-color:rgba(29,158,117,0.35);
+  color:var(--accent-teal);
+}
+.badge.gold{
+  background:rgba(186,117,23,0.12);
+  border-color:rgba(186,117,23,0.35);
+  color:var(--accent-gold);
+}
+.badge.coral{
+  background:rgba(216,90,48,0.12);
+  border-color:rgba(216,90,48,0.35);
+  color:var(--accent-coral);
+}
+
+.dot{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;
+  flex-shrink:0;
+}
+
+@media (prefers-reduced-motion:no-preference){
+  .dot{animation:dotPulse 1.8s ease-in-out infinite;}
+}
+@keyframes dotPulse{
+  0%,100%{opacity:1;transform:scale(1);}
+  50%{opacity:.3;transform:scale(.7);}
+}
+
+/* ===== BUTTONS ===== */
+.btn{
+  width:100%;border:none;border-radius:12px;
+  padding:16px;font-size:15px;font-weight:500;
+  font-family:'Inter',sans-serif;
+  color:#fff;cursor:pointer;
+  position:relative;overflow:hidden;
+  transition:opacity 150ms;
+}
+.btn:active{opacity:.88;}
+.btn-primary{background:var(--accent-purple);}
+.btn-teal{background:var(--accent-teal);}
+.btn-outline{
+  background:transparent;
+  border:.5px solid rgba(255,255,255,0.25);
+  color:rgba(255,255,255,.70);
+  font-size:14px;font-weight:400;
+  padding:14px;
+}
+
+@media (prefers-reduced-motion:no-preference){
+  .btn-primary::after,.btn-teal::after{
+    content:'';position:absolute;
+    top:0;left:-100%;
+    width:60%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
+    animation:shimmer 2.5s infinite;
+  }
+  .btn-teal::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);}
+}
+@keyframes shimmer{to{left:150%;}}
+
+/* ===== OPTION CARDS ===== */
+.option-card{
+  width:100%;cursor:pointer;
+  background:var(--bg-card-blur);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border:.5px solid var(--border-default);
+  border-radius:12px;
+  padding:14px 16px;
+  text-align:left;
+  transition:border 200ms,background 200ms;
+  font-family:'Inter',sans-serif;
+  font-size:14px;font-weight:400;
+  line-height:1.5;color:var(--text-primary);
+  display:flex;align-items:center;gap:12px;
+}
+.option-card.strong-blur{
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.option-card.selected{
+  border:1.5px solid var(--border-selected);
+  background:var(--bg-card-selected);
+}
+.option-card .radio-dot{
+  width:18px;height:18px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.3);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:border-color 200ms;
+}
+.option-card.selected .radio-dot{
+  border-color:var(--accent-purple);
+  background:var(--accent-purple);
+}
+.option-card.selected .radio-dot::after{
+  content:'';width:6px;height:6px;border-radius:50%;background:#fff;
+}
+
+/* ===== CONTINUE BUTTON (slides up) ===== */
+.continue-wrap{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:390px;
+  padding:16px 28px 32px;
+  background:linear-gradient(to top,var(--bg-base) 70%,transparent);
+  z-index:50;
+  transition:opacity 200ms,transform 200ms;
+  opacity:0;pointer-events:none;
+  transform:translateX(-50%) translateY(20px);
+}
+.continue-wrap.visible{
+  opacity:1;pointer-events:auto;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* ===== RENDER SCREENS ===== */
+.render-screen{
+  align-items:flex-start;justify-content:flex-end;
+  padding-bottom:48px;
+}
+.render-params{display:flex;flex-direction:column;gap:14px;margin-top:32px;}
+.render-param{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:14px;color:var(--text-secondary);
+  opacity:0;
+  transition:opacity 300ms;
+}
+.render-param.visible{opacity:1;}
+.render-param-arrow{color:var(--accent-purple);flex-shrink:0;}
+
+.loading-bar-wrap{
+  width:100%;height:3px;
+  background:rgba(255,255,255,.1);
+  border-radius:2px;margin-top:32px;
+  overflow:hidden;
+}
+.loading-bar-fill{
+  height:3px;border-radius:2px;
+  background:var(--accent-purple);
+  width:0%;transition:none;
+}
+
+/* ===== TRANSITIONS ===== */
+@media (prefers-reduced-motion:no-preference){
+  .slide-out-left{animation:slideOutLeft 250ms ease forwards;}
+  .slide-in-right{animation:slideInRight 250ms ease forwards;}
+  .slide-out-right{animation:slideOutRight 250ms ease forwards;}
+  .slide-in-left{animation:slideInLeft 250ms ease forwards;}
+  .fade-in{animation:fadeIn 300ms ease forwards;}
+}
+@keyframes slideOutLeft{from{transform:translateX(0);opacity:1;}to{transform:translateX(-30px);opacity:0;}}
+@keyframes slideInRight{from{transform:translateX(30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes slideOutRight{from{transform:translateX(0);opacity:1;}to{transform:translateX(30px);opacity:0;}}
+@keyframes slideInLeft{from{transform:translateX(-30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* ===== LANDING ICON SVG ===== */
+.energy-icon-wrap{display:flex;justify-content:center;}
+
+/* ===== FINAL SCREEN ===== */
+#screen-final .screen-content{
+  padding-bottom:40px;
+  overflow-y:auto;
+  min-height:100dvh;
+}
+.layer-card{
+  background:var(--bg-card-blur);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:.5px solid var(--border-default);
+  border-radius:12px;padding:16px;
+}
+.layer-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;}
+.layer-item+.layer-item{border-top:.5px solid var(--border-default);}
+.layer-icon{
+  width:36px;height:36px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.layer-icon.purple{background:rgba(127,119,221,.15);}
+.layer-icon.gold{background:rgba(186,117,23,.15);}
+.layer-icon.coral{background:rgba(216,90,48,.15);}
+
+.urgency-bar{
+  background:rgba(90,20,10,0.40);
+  border:.5px solid rgba(216,90,48,.4);
+  border-radius:12px;padding:14px 16px;
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:13px;line-height:1.6;color:rgba(255,255,255,.75);
+}
+.price-card{
+  background:var(--bg-card-blur);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:.5px solid var(--border-default);
+  border-radius:12px;padding:20px;
+}
+.price-crossed{
+  font-size:13px;color:var(--text-tertiary);
+  text-decoration:line-through;
+}
+.price-main{
+  font-size:36px;font-weight:500;color:var(--accent-teal);
+  line-height:1;
+}
+.price-sub{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+.price-divider{border:none;border-top:.5px solid var(--border-default);margin:14px 0;}
+.check-item{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:13px;color:rgba(255,255,255,.8);
+  line-height:1.5;
+}
+.check-item+.check-item{margin-top:10px;}
+
+.scarcity-note{
+  display:flex;align-items:flex-start;gap:8px;
+  font-size:12px;line-height:1.6;color:rgba(216,90,48,.85);
+  text-align:center;justify-content:center;
+}
+.guarantee-note,.security-note{
+  display:flex;align-items:flex-start;gap:8px;
+  font-size:12px;line-height:1.6;color:var(--text-secondary);
+}
+
+/* ===== DISCLAIMER ===== */
+.disclaimer{
+  font-size:11px;font-weight:500;color:rgba(255,200,100,.6);
+  text-align:center;
+}
+</style>
+<!-- Meta Pixel -->
+<script>
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '314465464249154');
+  fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+  src="https://www.facebook.com/tr?id=314465464249154&ev=PageView&noscript=1"/></noscript>
+
+<!-- UTMify UTMs -->
+<script
+  src="https://cdn.utmify.com.br/scripts/utms/latest.js"
+  data-utmify-prevent-subids
+  async
+  defer
+></script>
+
+<!-- UTMify Pixel -->
+<script>
+  window.pixelId = "6a313fb30fbfc2509aa48b74";
+  var a = document.createElement("script");
+  a.setAttribute("async", "");
+  a.setAttribute("defer", "");
+  a.setAttribute("src", "https://cdn.utmify.com.br/scripts/pixel/pixel.js");
+  document.head.appendChild(a);
+</script>
+</head>
+<body>
+<div class="viewport" id="app">
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar-wrap">
+  <div id="progress-bar-fill"></div>
+</div>
+
+<!-- CONTINUE BUTTON (shared, fixed) -->
+<div class="continue-wrap" id="continue-wrap">
+  <button class="btn btn-primary" id="continue-btn">Continuar</button>
+</div>
+
+<!-- ===================== SCREEN: LANDING ===================== -->
+<div class="screen active" id="screen-landing">
+  <div class="screen-bg" id="bg-landing" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_1_Landing_de_entrada_hrc5ih.webp')"></div>
+  <div class="screen-content" style="padding-top:0;justify-content:space-between;">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:10dvh;">
+      <!-- Animated SVG Icon -->
+      <div class="energy-icon-wrap">
+        <svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Outer rings -->
+          <circle cx="60" cy="60" r="55" fill="none" stroke="#7F77DD" stroke-width=".8" opacity=".15">
+            <animateTransform attributeName="transform" type="scale" values="1;1.06;1" dur="3.5s" repeatCount="indefinite" additive="sum" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+            <animate attributeName="opacity" values=".15;.05;.15" dur="3.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#7F77DD" stroke-width=".8" opacity=".22">
+            <animateTransform attributeName="transform" type="scale" values="1;1.05;1" dur="3s" begin="0.3s" repeatCount="indefinite" additive="sum" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+            <animate attributeName="opacity" values=".22;.08;.22" dur="3s" begin="0.3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="60" cy="60" r="33" fill="none" stroke="#7F77DD" stroke-width="1" opacity=".35">
+            <animateTransform attributeName="transform" type="scale" values="1;1.04;1" dur="2.5s" begin="0.6s" repeatCount="indefinite" additive="sum" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+            <animate attributeName="opacity" values=".35;.12;.35" dur="2.5s" begin="0.6s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Energy lines -->
+          <line x1="60" y1="60" x2="60" y2="8" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".6">
+            <animate attributeName="opacity" values=".6;.15;.6" dur="2.2s" repeatCount="indefinite"/>
+          </line>
+          <line x1="60" y1="60" x2="60" y2="112" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".4">
+            <animate attributeName="opacity" values=".4;.8;.4" dur="2.2s" begin="0.4s" repeatCount="indefinite"/>
+          </line>
+          <line x1="60" y1="60" x2="112" y2="60" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".5">
+            <animate attributeName="opacity" values=".5;.1;.5" dur="2.4s" begin="0.2s" repeatCount="indefinite"/>
+          </line>
+          <line x1="60" y1="60" x2="8" y2="60" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".3">
+            <animate attributeName="opacity" values=".3;.7;.3" dur="2.4s" begin="0.6s" repeatCount="indefinite"/>
+          </line>
+          <line x1="60" y1="60" x2="98" y2="22" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".45">
+            <animate attributeName="opacity" values=".45;.1;.45" dur="2.6s" begin="0.1s" repeatCount="indefinite"/>
+          </line>
+          <line x1="60" y1="60" x2="22" y2="98" stroke="#7F77DD" stroke-width="1.2" stroke-linecap="round" opacity=".55">
+            <animate attributeName="opacity" values=".55;.2;.55" dur="2.6s" begin="0.5s" repeatCount="indefinite"/>
+          </line>
+          <!-- Central circle -->
+          <circle cx="60" cy="60" r="14" fill="rgba(127,119,221,0.15)" stroke="#7F77DD" stroke-width="1.5">
+            <animate attributeName="stroke-opacity" values="1;0.5;1" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="r" values="14;16;14" dur="2s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+          </circle>
+          <circle cx="60" cy="60" r="5" fill="#7F77DD">
+            <animate attributeName="opacity" values="1;0.6;1" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+
+      <div style="height:20px"></div>
+      <div class="badge"><span class="dot"></span>Mapa disponível agora</div>
+      <div style="height:16px"></div>
+      <h1 class="font-headline">Mapa Energético de Bloqueio Amoroso</h1>
+      <div style="height:12px"></div>
+      <p class="font-body">Descubra qual das 3 camadas energéticas está sabotando seus relacionamentos — e o que fazer para reverter.</p>
+      <div style="height:8px"></div>
+      <p class="disclaimer">&#9888; Este mapa é intransferível e pode ser realizado apenas 1 vez</p>
+    </div>
+
+    <div style="padding-bottom:32px;">
+      <button class="btn btn-primary" id="btn-male">Iniciar sendo homem</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-outline" id="btn-female">Iniciar sendo mulher</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RENDER 1 ===================== -->
+<div class="screen" id="screen-render1">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_2_Render_1_sistema_ativando_x2ebiw.webp')"></div>
+  <div class="screen-content render-screen">
+    <p class="font-label">sistema inicializando</p>
+    <div style="height:16px"></div>
+    <h2 class="font-headline">Preparando seu Mapa...</h2>
+    <div class="render-params">
+      <div class="render-param" id="r1p1"><span class="render-param-arrow">&#9658;</span><span>Identificando perfil energético...</span></div>
+      <div class="render-param" id="r1p2"><span class="render-param-arrow">&#9658;</span><span>Carregando parâmetros das 3 camadas...</span></div>
+      <div class="render-param" id="r1p3"><span class="render-param-arrow">&#9658;</span><span>Preparando mapeamento personalizado...</span></div>
+    </div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar-fill" id="r1-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RENDER 2 ===================== -->
+<div class="screen" id="screen-render2">
+  <div class="screen-content render-screen" style="background:var(--bg-base);">
+    <p class="font-label">lendo histórico relacional</p>
+    <div style="height:16px"></div>
+    <h2 class="font-headline">Mapeando seu padrão...</h2>
+    <div class="render-params">
+      <div class="render-param" id="r2p1"><span class="render-param-arrow">&#9658;</span><span>Analisando frequência do ciclo...</span></div>
+      <div class="render-param" id="r2p2"><span class="render-param-arrow">&#9658;</span><span>Identificando pontos de ruptura...</span></div>
+      <div class="render-param" id="r2p3"><span class="render-param-arrow">&#9658;</span><span>Calibrando leitura da Camada 1...</span></div>
+    </div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar-fill" id="r2-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RENDER 3 ===================== -->
+<div class="screen" id="screen-render3">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_6_Render_3_3_camadas_sendo_processadas_ivmejq.webp')"></div>
+  <div class="screen-content render-screen">
+    <p class="font-label">processando padrão energético</p>
+    <div style="height:16px"></div>
+    <h2 class="font-headline">Analisando as 3 camadas...</h2>
+    <div class="render-params">
+      <div class="render-param" id="r3p1"><span class="render-param-arrow">&#9658;</span><span>Camada 1 — Frequência de Reação: identificada</span></div>
+      <div class="render-param" id="r3p2"><span class="render-param-arrow">&#9658;</span><span>Camada 2 — Contrato Invisível: identificado</span></div>
+      <div class="render-param" id="r3p3"><span class="render-param-arrow">&#9658;</span><span>Camada 3 — Código de Permanência: mapeando...</span></div>
+      <div class="render-param" id="r3p4"><span class="render-param-arrow">&#9658;</span><span>Cruzando padrões energéticos...</span></div>
+    </div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar-fill" id="r3-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RENDER 4 ===================== -->
+<div class="screen" id="screen-render4">
+  <div class="screen-content render-screen" style="background:var(--bg-base);">
+    <p class="font-label">gerando diagnóstico</p>
+    <div style="height:16px"></div>
+    <h2 class="font-headline">Seu Mapa está sendo gerado...</h2>
+    <div class="render-params">
+      <div class="render-param" id="r4p1"><span class="render-param-arrow">&#9658;</span><span>Compilando suas 12 respostas...</span></div>
+      <div class="render-param" id="r4p2"><span class="render-param-arrow">&#9658;</span><span>Identificando camada dominante do bloqueio...</span></div>
+      <div class="render-param" id="r4p3"><span class="render-param-arrow">&#9658;</span><span>Gerando mapa energético personalizado...</span></div>
+      <div class="render-param" id="r4p4"><span class="render-param-arrow">&#9658;</span><span>Preparando passo a passo de reversão...</span></div>
+      <div class="render-param" id="r4p5"><span class="render-param-arrow">&#9658;</span><span>Diagnóstico quase pronto...</span></div>
+    </div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar-fill" id="r4-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== P1 ===================== -->
+<div class="screen" id="screen-p1">
+  <button class="back-btn" data-back="1" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 1 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Pra começar, qual é a sua idade?</h2>
+    <div style="height:24px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p1">
+      <button class="option-card" data-value="25-32"><span class="radio-dot"></span>25 a 32 anos</button>
+      <button class="option-card" data-value="33-40"><span class="radio-dot"></span>33 a 40 anos</button>
+      <button class="option-card" data-value="41-48"><span class="radio-dot"></span>41 a 48 anos</button>
+      <button class="option-card" data-value="49+"><span class="radio-dot"></span>49 anos ou mais</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P2 ===================== -->
+<div class="screen" id="screen-p2">
+  <button class="back-btn" data-back="2" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 2 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Há quanto tempo seus relacionamentos terminam do mesmo jeito?</h2>
+    <div style="height:8px"></div>
+    <p class="font-body">Para entender em que ponto da sua jornada você está hoje.</p>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p2">
+      <button class="option-card" data-value="primeira-vez"><span class="radio-dot"></span>Está acontecendo agora pela primeira vez</button>
+      <button class="option-card" data-value="2-3x"><span class="radio-dot"></span>Já aconteceu duas ou três vezes</button>
+      <button class="option-card" data-value="perdeu-conta"><span class="radio-dot"></span>Perdi as contas de quantas vezes</button>
+      <button class="option-card" data-value="sempre"><span class="radio-dot"></span>Sempre foi assim — nunca funcionou de verdade</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P3 ===================== -->
+<div class="screen" id="screen-p3">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_3_P3_Tentativas_anteriores_xwro3z.webp')"></div>
+  <button class="back-btn" data-back="3" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 3 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">O que você já tentou para mudar esse padrão?</h2>
+    <div style="height:8px"></div>
+    <p class="font-body">Marca a opção que mais combina com a sua história.</p>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p3">
+      <button class="option-card strong-blur" data-value="terapia"><span class="radio-dot"></span>Terapia ou autoconhecimento, mas o padrão continuou</button>
+      <button class="option-card strong-blur" data-value="comportamento"><span class="radio-dot"></span>Mudei meu comportamento na relação, mas não adiantou</button>
+      <button class="option-card strong-blur" data-value="diferente"><span class="radio-dot"></span>Tentei ser diferente com cada pessoa — mesmo resultado</button>
+      <button class="option-card strong-blur" data-value="nada"><span class="radio-dot"></span>Nunca entendi o que estava errado — não tentei nada</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P4 ===================== -->
+<div class="screen" id="screen-p4">
+  <button class="back-btn" data-back="4" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <div class="badge"><span class="dot"></span>Camada 1 — Frequência de Reação</div>
+    <div style="height:12px"></div>
+    <p class="font-label">pergunta 4 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Com que frequência você age por impulso quando sente que pode perder alguém?</h2>
+    <div style="height:8px"></div>
+    <p class="font-body">Essa reação costuma acontecer antes de você perceber o que está fazendo.</p>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p4">
+      <button class="option-card" data-value="sempre"><span class="radio-dot"></span>Praticamente sempre — é automático</button>
+      <button class="option-card" data-value="maioria"><span class="radio-dot"></span>Na maioria das vezes</button>
+      <button class="option-card" data-value="vez-em-quando"><span class="radio-dot"></span>De vez em quando, mas quando acontece é intenso</button>
+      <button class="option-card" data-value="raramente"><span class="radio-dot"></span>Raramente, mas reconheço o padrão em mim</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P5 ===================== -->
+<div class="screen" id="screen-p5">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_4_P5_Dor_emocional_visi%CC%81vel_eqhpzk.webp')"></div>
+  <button class="back-btn" data-back="5" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 5 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">O que mais te incomoda quando um relacionamento começa a esfriar?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p5">
+      <button class="option-card strong-blur" data-value="perdendo"><span class="radio-dot"></span>A sensação de estar perdendo sem entender o motivo</button>
+      <button class="option-card strong-blur" data-value="afastar"><span class="radio-dot"></span>Ver ela se afastar e não saber o que fazer</button>
+      <button class="option-card strong-blur" data-value="raiva"><span class="radio-dot"></span>A raiva de ter dado tudo e não ter sido suficiente</button>
+      <button class="option-card strong-blur" data-value="certeza"><span class="radio-dot"></span>A certeza de que vai terminar igual aos outros</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P6 ===================== -->
+<div class="screen" id="screen-p6">
+  <button class="back-btn" data-back="6" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <div class="badge gold"><span class="dot" style="background:var(--accent-gold)"></span>Camada 2 — Contrato Invisível</div>
+    <div style="height:12px"></div>
+    <p class="font-label">pergunta 6 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Em qual momento da relação o peso emocional começa a aparecer?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p6">
+      <button class="option-card" data-value="inicio"><span class="radio-dot"></span>Logo no início — quando começo a gostar de verdade</button>
+      <button class="option-card" data-value="seria"><span class="radio-dot"></span>Quando a relação fica séria e tenho medo de perder</button>
+      <button class="option-card" data-value="afasta"><span class="radio-dot"></span>Quando ela começa a se afastar, mesmo que pouco</button>
+      <button class="option-card" data-value="depois"><span class="radio-dot"></span>Só percebo depois que já terminou</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P7 ===================== -->
+<div class="screen" id="screen-p7">
+  <button class="back-btn" data-back="7" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 7 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Qual comportamento você mais se arrepende de ter tido nos seus relacionamentos?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p7">
+      <button class="option-card" data-value="cobrar"><span class="radio-dot"></span>Cobrar explicações que afastaram ainda mais</button>
+      <button class="option-card" data-value="consertar"><span class="radio-dot"></span>Tentar consertar tudo na conversa e piorar</button>
+      <button class="option-card" data-value="indiferenca"><span class="radio-dot"></span>Fingir indiferença enquanto estava destruído por dentro</button>
+      <button class="option-card" data-value="correr"><span class="radio-dot"></span>Correr atrás de um jeito que pareceu desespero</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P8 ===================== -->
+<div class="screen" id="screen-p8">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_5_P8_Dor_emocional_profunda_pico_emocional_igjczw.webp')"></div>
+  <button class="back-btn" data-back="8" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 8 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Como você se sente em relação aos seus relacionamentos hoje?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p8">
+      <button class="option-card strong-blur" data-value="frustrado"><span class="radio-dot"></span>Frustrado e cansado de repetir o mesmo ciclo</button>
+      <button class="option-card strong-blur" data-value="inseguro"><span class="radio-dot"></span>Inseguro — com medo de investir e perder de novo</button>
+      <button class="option-card strong-blur" data-value="desanimado"><span class="radio-dot"></span>Desanimado — começo a achar que o problema sou eu</button>
+      <button class="option-card strong-blur" data-value="vazio"><span class="radio-dot"></span>Vazio — como se algo em mim afastasse quem eu amo</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P9 ===================== -->
+<div class="screen" id="screen-p9">
+  <button class="back-btn" data-back="9" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <div class="badge coral"><span class="dot" style="background:var(--accent-coral)"></span>Camada 3 — Código de Permanência</div>
+    <div style="height:12px"></div>
+    <p class="font-label">pergunta 9 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Quanto tempo você consegue ficar sem precisar de um sinal de que ela ainda te quer?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p9">
+      <button class="option-card" data-value="horas"><span class="radio-dot"></span>Poucas horas — preciso sentir isso constantemente</button>
+      <button class="option-card" data-value="um-dia"><span class="radio-dot"></span>Um dia — fico ansioso se não tiver sinal</button>
+      <button class="option-card" data-value="dias"><span class="radio-dot"></span>Alguns dias — mas o silêncio pesa muito</button>
+      <button class="option-card" data-value="tranquilo"><span class="radio-dot"></span>Consigo ficar tranquilo por bastante tempo</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P10 ===================== -->
+<div class="screen" id="screen-p10">
+  <button class="back-btn" data-back="10" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 10 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">O que esse padrão já te custou de verdade?</h2>
+    <div style="height:8px"></div>
+    <p class="font-body">Marca a frase mais próxima da sua realidade.</p>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p10">
+      <button class="option-card" data-value="relacao"><span class="radio-dot"></span>Uma relação que eu amava e que terminou por causa disso</button>
+      <button class="option-card" data-value="tempo"><span class="radio-dot"></span>Meses ou anos desperdiçados tentando consertar</button>
+      <button class="option-card" data-value="confianca"><span class="radio-dot"></span>A confiança em mim mesmo para entrar em nova relação</button>
+      <button class="option-card" data-value="tudo"><span class="radio-dot"></span>As três coisas — em mais de um relacionamento</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P11 ===================== -->
+<div class="screen" id="screen-p11">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_7_P11_Projec%CC%A7a%CC%83o_futura_negativa_meqar5.webp')"></div>
+  <button class="back-btn" data-back="11" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 11 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">Se nada mudar nos próximos 6 meses, como você imagina que vai estar?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p11">
+      <button class="option-card strong-blur" data-value="igual"><span class="radio-dot"></span>Igual — mesma mulher diferente, mesmo final</button>
+      <button class="option-card strong-blur" data-value="pior"><span class="radio-dot"></span>Pior — cada vez mais difícil confiar e me abrir</button>
+      <button class="option-card strong-blur" data-value="parar"><span class="radio-dot"></span>Vou parar de tentar — o custo emocional é alto demais</button>
+      <button class="option-card strong-blur" data-value="nao-consigo"><span class="radio-dot"></span>Não consigo nem pensar nisso agora</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== P12 ===================== -->
+<div class="screen" id="screen-p12">
+  <button class="back-btn" data-back="12" aria-label="Voltar">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 16L7 10L13 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="screen-content" style="padding-top:64px;gap:0;">
+    <p class="font-label">pergunta 12 de 12</p>
+    <div style="height:12px"></div>
+    <h2 class="font-headline">O que faria mais sentido para você agora?</h2>
+    <div style="height:20px"></div>
+    <div class="options-wrap" style="display:flex;flex-direction:column;gap:10px;" data-q="p12">
+      <button class="option-card" data-value="entender"><span class="radio-dot"></span>Entender exatamente o que em mim afasta quem eu amo</button>
+      <button class="option-card" data-value="ver-claro"><span class="radio-dot"></span>Ver de forma clara qual padrão se repete nos meus relacionamentos</button>
+      <button class="option-card" data-value="diagnostico"><span class="radio-dot"></span>Ter um diagnóstico real — não conselhos genéricos</button>
+      <button class="option-card" data-value="descobrir"><span class="radio-dot"></span>Descobrir o que mudar para parar de repetir esse ciclo</button>
+    </div>
+    <div style="height:100px"></div>
+  </div>
+</div>
+
+<!-- ===================== FINAL ===================== -->
+<div class="screen" id="screen-final">
+  <div class="screen-bg" style="background-image:url('https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_8_Tela_final_diagno%CC%81stico_pronto_skqlan.webp')"></div>
+  <div class="screen-content" style="padding-top:48px;gap:0;overflow-y:auto;padding-bottom:40px;">
+    <div class="badge teal"><span class="dot" style="background:var(--accent-teal)"></span>Mapa energético concluído</div>
+    <div style="height:16px"></div>
+    <h2 class="font-headline">Identificamos a camada exata que está sabotando seus relacionamentos — e ela é totalmente reversível.</h2>
+    <div style="height:12px"></div>
+    <p class="font-body">Temos o passo a passo completo para que você atue conforme o seu Mapa Energético e reverta esse padrão antes que ele repita.</p>
+    <div style="height:24px"></div>
+
+    <!-- 3 Camadas -->
+    <div class="layer-card">
+      <div class="layer-item">
+        <div class="layer-icon purple">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7" stroke="#7F77DD" stroke-width="1.5"/><circle cx="9" cy="9" r="3" fill="#7F77DD" opacity=".6"/></svg>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:500;color:var(--text-primary);line-height:1.3;">Camada 1 — Frequência de Reação</p>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.5;">Como você age quando sente medo de perder</p>
+        </div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon gold">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="3" y="3" width="12" height="12" rx="2" stroke="#BA7517" stroke-width="1.5"/><path d="M6 9h6M9 6v6" stroke="#BA7517" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:500;color:var(--text-primary);line-height:1.3;">Camada 2 — Contrato Invisível</p>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.5;">O acordo inconsciente que você carrega para cada relação</p>
+        </div>
+      </div>
+      <div class="layer-item">
+        <div class="layer-icon coral">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2L16 15H2L9 2Z" stroke="#D85A30" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8v3" stroke="#D85A30" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="13" r=".8" fill="#D85A30"/></svg>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:500;color:var(--text-primary);line-height:1.3;">Camada 3 — Código de Permanência</p>
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.5;">A crença oculta que comanda todo o seu padrão amoroso</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:20px"></div>
+
+    <!-- Urgency bar -->
+    <div class="urgency-bar">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0;margin-top:1px"><circle cx="9" cy="9" r="7.5" stroke="#D85A30" stroke-width="1.2"/><path d="M9 5v4l2.5 2.5" stroke="#D85A30" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span>Seu diagnóstico expira em breve. O Mapa foi gerado exclusivamente para você e só pode ser acessado uma única vez. Se você fechar essa página, ele não estará mais disponível.</span>
+    </div>
+
+    <div style="height:20px"></div>
+
+    <!-- Price card -->
+    <div class="price-card">
+      <p class="font-label" style="margin-bottom:12px;">acesso ao mapa energético completo</p>
+      <p class="price-crossed">De R$ 197,00</p>
+      <p class="price-main">R$ 47</p>
+      <p class="price-sub">pagamento único — acesso imediato</p>
+      <hr class="price-divider">
+      <div class="check-item">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="rgba(29,158,117,.2)"/><path d="M4.5 8l2.5 2.5L11.5 5.5" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Diagnóstico completo das 3 camadas do seu bloqueio</span>
+      </div>
+      <div class="check-item">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="rgba(29,158,117,.2)"/><path d="M4.5 8l2.5 2.5L11.5 5.5" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Passo a passo de reversão por camada</span>
+      </div>
+      <div class="check-item">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="rgba(29,158,117,.2)"/><path d="M4.5 8l2.5 2.5L11.5 5.5" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Mapa energético com base nas suas respostas</span>
+      </div>
+    </div>
+
+    <div style="height:20px"></div>
+    <button class="btn btn-teal" id="btn-checkout">Quero meu Mapa Energético &#8594;</button>
+    <div style="height:12px"></div>
+
+    <div class="scarcity-note">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0;margin-top:2px"><path d="M7 1.5L13 12H1L7 1.5Z" stroke="#D85A30" stroke-width="1.2" stroke-linejoin="round"/><path d="M7 6v2.5" stroke="#D85A30" stroke-width="1.2" stroke-linecap="round"/><circle cx="7" cy="10" r=".6" fill="#D85A30"/></svg>
+      <span>Esta é a única oportunidade de acessar o diagnóstico gerado para você</span>
+    </div>
+
+    <div style="height:16px"></div>
+
+    <div class="guarantee-note">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px"><path d="M8 1.5L2 4v4c0 3.31 2.67 5.74 6 6.5 3.33-.76 6-3.19 6-6.5V4L8 1.5Z" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/><path d="M5 8l2 2 4-3" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Garantia de 7 dias. Se por qualquer motivo você não ficar satisfeito, devolvemos 100% do valor. Sem perguntas.</span>
+    </div>
+
+    <div style="height:12px"></div>
+
+    <div class="security-note">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/></svg>
+      <span>Pagamento 100% seguro e criptografado</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- end viewport -->
+
+<script>
+(function(){
+'use strict';
+
+// ===== STATE =====
+const answers = { genero:null,p1:null,p2:null,p3:null,p4:null,p5:null,p6:null,p7:null,p8:null,p9:null,p10:null,p11:null,p12:null };
+
+// Screen order
+const FLOW = [
+  'landing',
+  'render1',
+  'p1','p2',
+  'render2',
+  'p3','p4','p5','p6','p7','p8',
+  'render3',
+  'p9','p10','p11','p12',
+  'render4',
+  'final'
+];
+
+const QUESTION_SCREENS = ['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12'];
+const TOTAL_Q = 12;
+
+let currentScreen = 'landing';
+let isAnimating = false;
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Image preload map
+const BG_IMAGES = {
+  landing:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_1_Landing_de_entrada_hrc5ih.webp',
+  render1:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_2_Render_1_sistema_ativando_x2ebiw.webp',
+  p3:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_3_P3_Tentativas_anteriores_xwro3z.webp',
+  p5:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_4_P5_Dor_emocional_visi%CC%81vel_eqhpzk.webp',
+  p8:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_5_P8_Dor_emocional_profunda_pico_emocional_igjczw.webp',
+  render3:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_6_Render_3_3_camadas_sendo_processadas_ivmejq.webp',
+  p11:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878885/IMAGEM_7_P11_Projec%CC%A7a%CC%83o_futura_negativa_meqar5.webp',
+  final:'https://res.cloudinary.com/def9lnal7/image/upload/v1781878886/IMAGEM_8_Tela_final_diagno%CC%81stico_pronto_skqlan.webp'
+};
+
+function preloadImage(src){
+  if(!src) return;
+  const img = new Image();
+  img.src = src;
+}
+
+function preloadNext(current){
+  const idx = FLOW.indexOf(current);
+  if(idx < FLOW.length - 1){
+    preloadImage(BG_IMAGES[FLOW[idx+1]]);
+  }
+}
+
+// ===== PROGRESS BAR =====
+function updateProgress(screenId){
+  const bar = document.getElementById('progress-bar-wrap');
+  const fill = document.getElementById('progress-bar-fill');
+  if(QUESTION_SCREENS.includes(screenId)){
+    bar.classList.add('visible');
+    const qNum = parseInt(screenId.replace('p',''));
+    fill.style.width = ((qNum / TOTAL_Q) * 100) + '%';
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+// ===== SHOW / HIDE =====
+function getScreenEl(id){ return document.getElementById('screen-'+id); }
+
+function showScreen(id, direction){
+  const el = getScreenEl(id);
+  if(!el) return;
+  el.style.display = 'flex';
+  el.classList.add('active');
+  if(!prefersReduced && direction){
+    const cls = direction === 'forward' ? 'slide-in-right' : 'slide-in-left';
+    el.classList.add(cls);
+    el.addEventListener('animationend', ()=>el.classList.remove(cls), {once:true});
+  }
+  if(id === 'final'){
+    if(typeof fbq !== 'undefined'){ fbq('track', 'Lead'); }
+  }
+  updateProgress(id);
+  preloadNext(id);
+}
+
+function hideScreen(id, direction, cb){
+  const el = getScreenEl(id);
+  if(!el){ cb && cb(); return; }
+
+  if(!prefersReduced && direction && direction !== 'none'){
+    const cls = direction === 'forward' ? 'slide-out-left' : 'slide-out-right';
+    el.classList.add(cls);
+    el.addEventListener('animationend', ()=>{
+      el.classList.remove(cls);
+      el.classList.remove('active');
+      el.style.display = 'none';
+      cb && cb();
+    }, {once:true});
+  } else {
+    el.classList.remove('active');
+    el.style.display = 'none';
+    cb && cb();
+  }
+}
+
+// ===== RENDER ENGINE =====
+function runRender(renderId, params, duration, onComplete){
+  const el = getScreenEl(renderId);
+  if(!el) return;
+
+  // Show with fade
+  el.style.display = 'flex';
+  el.classList.add('active');
+  if(!prefersReduced){
+    el.classList.add('fade-in');
+    el.addEventListener('animationend',()=>el.classList.remove('fade-in'),{once:true});
+  }
+
+  // Show params with stagger
+  params.forEach((p, i)=>{
+    const paramEl = document.getElementById(p.id);
+    if(!paramEl) return;
+    paramEl.classList.remove('visible');
+    setTimeout(()=>paramEl.classList.add('visible'), p.delay);
+  });
+
+  // Loading bar
+  const barEl = el.querySelector('.loading-bar-fill');
+  if(barEl){
+    barEl.style.transition = 'none';
+    barEl.style.width = '0%';
+    // Force reflow
+    barEl.offsetWidth;
+    barEl.style.transition = `width ${duration}ms linear`;
+
+    // Special: render4 bar transitions from purple to teal
+    if(renderId === 'render4'){
+      barEl.style.background = 'var(--accent-purple)';
+      setTimeout(()=>{
+        barEl.style.background = 'var(--accent-teal)';
+        barEl.style.transition = `width ${duration}ms linear, background 600ms ease`;
+      }, duration * 0.7);
+    }
+
+    setTimeout(()=>{ barEl.style.width = '100%'; }, 50);
+  }
+
+  setTimeout(()=>{
+    el.classList.remove('active');
+    el.style.display = 'none';
+    onComplete && onComplete();
+  }, duration + 800);
+}
+
+// ===== NAVIGATE =====
+function navigate(to, direction){
+  if(isAnimating) return;
+  isAnimating = true;
+  hideContinue();
+
+  const from = currentScreen;
+  const isFromRender = from.startsWith('render');
+  const isToRender = to.startsWith('render');
+
+  if(isToRender){
+    // Hide current (no animation for renders)
+    const fromEl = getScreenEl(from);
+    if(fromEl){
+      fromEl.classList.remove('active');
+      fromEl.style.display = 'none';
+    }
+
+    const renderConfigs = {
+      render1:{ params:[{id:'r1p1',delay:0},{id:'r1p2',delay:800},{id:'r1p3',delay:1600}], duration:4000 },
+      render2:{ params:[{id:'r2p1',delay:0},{id:'r2p2',delay:700},{id:'r2p3',delay:1400}], duration:3000 },
+      render3:{ params:[{id:'r3p1',delay:0},{id:'r3p2',delay:1000},{id:'r3p3',delay:2000},{id:'r3p4',delay:3000}], duration:5000 },
+      render4:{ params:[{id:'r4p1',delay:0},{id:'r4p2',delay:1000},{id:'r4p3',delay:2000},{id:'r4p4',delay:3200},{id:'r4p5',delay:4400}], duration:6000 },
+    };
+
+    const cfg = renderConfigs[to];
+    currentScreen = to;
+    updateProgress(to);
+
+    runRender(to, cfg.params, cfg.duration, ()=>{
+      const nextIdx = FLOW.indexOf(to) + 1;
+      const nextScreen = FLOW[nextIdx];
+      currentScreen = nextScreen;
+      showScreen(nextScreen, null);
+      isAnimating = false;
+    });
+    return;
+  }
+
+  // Normal transition
+  if(isFromRender){
+    showScreen(to, null);
+    currentScreen = to;
+    isAnimating = false;
+    return;
+  }
+
+  hideScreen(from, direction, ()=>{
+    showScreen(to, direction);
+    currentScreen = to;
+    isAnimating = false;
+  });
+}
+
+// ===== CONTINUE BUTTON =====
+const continueWrap = document.getElementById('continue-wrap');
+const continueBtn = document.getElementById('continue-btn');
+let selectedValue = null;
+let selectedQuestion = null;
+
+function showContinue(){
+  continueWrap.classList.add('visible');
+}
+function hideContinue(){
+  continueWrap.classList.remove('visible');
+  selectedValue = null;
+  selectedQuestion = null;
+}
+
+continueBtn.addEventListener('click', ()=>{
+  if(!selectedQuestion || !selectedValue) return;
+  answers[selectedQuestion] = selectedValue;
+
+  const currIdx = FLOW.indexOf(currentScreen);
+  const nextId = FLOW[currIdx + 1];
+  navigate(nextId, 'forward');
+});
+
+// ===== OPTION CARDS =====
+document.querySelectorAll('.options-wrap').forEach(wrap=>{
+  wrap.addEventListener('click', e=>{
+    const card = e.target.closest('.option-card');
+    if(!card) return;
+    wrap.querySelectorAll('.option-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedValue = card.dataset.value;
+    selectedQuestion = wrap.dataset.q;
+    showContinue();
+  });
+});
+
+// ===== BACK BUTTONS =====
+document.querySelectorAll('.back-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const currIdx = FLOW.indexOf(currentScreen);
+    if(currIdx <= 0) return;
+    let prevIdx = currIdx - 1;
+    // Skip renders going back
+    while(FLOW[prevIdx] && FLOW[prevIdx].startsWith('render') && prevIdx > 0) prevIdx--;
+    navigate(FLOW[prevIdx], 'backward');
+  });
+});
+
+// ===== GENDER BUTTONS =====
+document.getElementById('btn-male').addEventListener('click',()=>{
+  answers.genero = 'homem';
+  navigate('render1', 'forward');
+});
+document.getElementById('btn-female').addEventListener('click',()=>{
+  answers.genero = 'mulher';
+  navigate('render1', 'forward');
+});
+
+// ===== CHECKOUT BUTTON =====
+document.getElementById('btn-checkout').addEventListener('click',()=>{
+  window.location.href = 'https://lastlink.com/p/C5787AB6D/checkout-payment/';
+});
+
+// ===== INIT: preload landing bg =====
+preloadImage(BG_IMAGES['landing']);
+preloadImage(BG_IMAGES['render1']); // preload next immediately
+
+})();
+</script>
+</body>
+</html>
